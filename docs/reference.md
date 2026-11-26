@@ -1,6 +1,6 @@
 # Wayland Reference
 
-Detailed API documentation for the Wayland base class and its core mixins.
+Detailed API documentation for the Wayland base class and its core mixins. For formal export boundaries and invariants, read [Interfaces](interfaces.md).
 
 ## Core Concepts
 
@@ -89,7 +89,7 @@ handle.dispatch "state-change", { active: true }
 
 ## shadowed
 
-The `shadowed` mixin automatically attaches an open shadow root to the component during initialization, encapsulating its styles and internal markup.
+The `shadowed` mixin automatically composes `reactive` and attaches an open shadow root to the component during initialization, encapsulating its styles and internal markup. On `@start`, if `!@dom.shadowRoot?`, it calls `@dom.attachShadow { mode: "open", delegatesFocus: true }`.
 
 ### shadow
 
@@ -118,13 +118,13 @@ component.render [ "h1", "Hello World!" ]
 
 ## styleable
 
-The `styleable` mixin facilitates the application of Constructable Stylesheets, allowing developers to share CSS definitions efficiently across multiple component instances.
+The `styleable` mixin automatically composes `reactive` and facilitates the application of Constructable Stylesheets via `@dashkite/stylist`, allowing developers to share CSS definitions efficiently across multiple component instances.
 
 ### sheets
 
-$\varphi sheets: list \to \varnothing$
+$\varphi sheets: list \dashrightarrow \varnothing$
 
-A static method that accepts an array of `CSSStyleSheet` objects and applies them to the component's root. This ensures that the component inherits all defined styles without injecting redundant `<style>` tags.
+A static method that registers a `@start` hook calling `Stylist.sheets @root, list`, applying CSS strings (converted to `CSSStyleSheet` objects) synchronously to `@root.adoptedStyleSheets` and resolving `https://` stylesheet URLs asynchronously. Note that `@dashkite/stylist@0.7.31` checks `value?.startsWith` in `isURL`, so CSS strings and URL strings are supported directly.
 
 ```coffeescript
 MyComponent.sheets [ layoutCss, themeCss ]
@@ -189,9 +189,25 @@ MyComponent.disconnect ->
   console.log "Component removed from the DOM."
 ```
 
+### run
+
+$run \to \varnothing$
+
+Creates `@channel = Channel.make()`, pipes `@constructor._reactors` with `@channel`, supports synchronous, Promise-returning, and async-generator reactors (which should `yield event` so downstream reactors and handlers observe events), and invokes matching `@constructor._handlers[ event.name ]` callbacks bound to `@`.
+
+### channel
+
+$channel \to channel$
+
+The internal `@dashkite/reactive` channel created by `run()` for dispatching and consuming component events.
+
+### Lifecycle `@tag` Override
+
+`reactive` overrides `@tag` so that element instantiation runs `@handle.run()` and sends `{ name: "start" }`, `connectedCallback` sends `{ name: "connect" }`, and `disconnectedCallback` sends `{ name: "disconnect" }` on `@handle.channel`. Note that `@reactors( fx )` prepends `fx` ahead of existing `@_reactors`.
+
 ## observable
 
-The `observable` mixin equips the component with methods for monitoring the DOM via MutationObserver. It automatically translates DOM mutations into `modify` events sent directly into the component's reactor.
+The `observable` mixin automatically composes `reactive` and equips the component with methods for monitoring the DOM via MutationObserver. It automatically translates DOM mutations into `modify` events sent directly into the component's reactor.
 
 ### observe.attributes
 
@@ -223,9 +239,15 @@ Deeply observes all descendent nodes within the component for structural changes
 MyComponent.observe.descendents()
 ```
 
+### modify
+
+$\varphi modify: handler \to \varnothing$
+
+Registers a static callback for `modify` events. Note that in `src/observable.coffee`, `@modify` writes to `@handlers.modify` while `reactive` dispatches `@_handlers`, so reactive components typically consume `{ name: "modify" }` events inside `@reactor`.
+
 ## recurrent
 
-The `recurrent` mixin tracks the element's visibility within the viewport using the Intersection Observer API.
+The `recurrent` mixin automatically composes `reactive` and tracks the element's visibility within the viewport using the Intersection Observer API. On `@start`, it registers Zest `.show` and `.hide` observers that automatically send `{ name: "show" }` and `{ name: "hide" }` events to `@channel`. Note that static `@show` and `@hide` callbacks in `src/recurrent.coffee` write to `@handlers`.
 
 ### show
 
@@ -251,7 +273,13 @@ MyComponent.hide ->
 
 ## eventful
 
-The `eventful` mixin establishes a fluent, chainable API for declarative event management. It intercepts standard DOM events and effortlessly routes them into the component's reactor loop.
+The `eventful` mixin automatically composes `reactive` and establishes a fluent, chainable API for declarative event management. It intercepts standard DOM events on `@root` and effortlessly routes them into the component's reactor loop.
+
+### capture
+
+$\varphi capture: name \to listener$
+
+Shorthand for `(@listen name).capture()`, registering a capturing listener proxy.
 
 ### listen
 
@@ -273,9 +301,15 @@ A convenience method that creates a chainable listener specifically for `click` 
 MyComponent.click().prevent().send("action")
 ```
 
+### Proxy Modifiers, Terminators, and Convenience Methods
+
+Listener chains returned by `@listen` / `@capture` accept Zest `Listener` modifiers (`capture`, `stop`, `prevent`, `intercept`, `matches`, `within`, `filter`) and conclude with `.apply( handler )` or `.send( alias? )`. Calling `.send( alias? )` dispatches `{ name: alias ? event.name, domevent: event, snapshot: { name, target, path: event.composedPath() } }` onto `@channel`.
+
+Convenience methods provided by `eventful`: `bind`, `blur`, `change`, `click`, `doubleclick`, `focus`, `focusin`, `focusout`, `keyup`, `keydown`, `input`, `invalid` (uses `@capture "invalid"`), `load`, `mouseup`, `mousedown`, `mouseenter`, `mouseover`, `mouseout`, `mousemove`, `resize`, `scroll`, `select`, `submit`, and `unload`.
+
 ## field
 
-The `field` mixin simplifies the creation of Form-Associated Custom Elements. It wires up ElementInternals and exposes the necessary properties for the component to participate in HTML forms and constraint validation natively.
+The `field` mixin automatically composes `reactive` and simplifies the creation of Form-Associated Custom Elements. It overrides `@tag` to configure `@formAssociated = true`, attach an open shadow root with `delegatesFocus: true`, wire up `ElementInternals` via `attachInternals()`, run `@handle.run()`, and emit `"start"`, `"connect"`, and `"disconnect"` on `@handle.channel`. It exposes the following properties and methods on the custom **`Element`** instance (`@dom` from inside `Handle`) so the component can participate in HTML forms and constraint validation natively.
 
 ### value
 
@@ -298,3 +332,16 @@ A property getter that provides access to the component's internal `ValidityStat
 state = component.validity
 assert.ok state.valid
 ```
+
+### Additional Element Properties and Validation Methods
+
+`field` also defines the following getters and methods on the custom `Element` (`@dom`):
+
+- `form` ($form \to HTMLFormElement \mid null$): returns `@internals.form`.
+- `name` ($name \to string \mid null$): returns `@getAttribute "name"`.
+- `type` ($type \to string$): returns `@localName`.
+- `validationMessage` ($validationMessage \to string$): returns `@internals.validationMessage`.
+- `willValidate` ($willValidate \to boolean$): returns `@internals.willValidate`.
+- `setValidity` ($setValidity: (flags, message?, anchor?) \to \varnothing$): delegates to `@internals.setValidity`.
+- `checkValidity` ($checkValidity \to boolean$): delegates to `@internals.checkValidity()`.
+- `reportValidity` ($reportValidity \to boolean$): delegates to `@internals.reportValidity()`.

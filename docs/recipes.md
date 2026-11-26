@@ -174,6 +174,8 @@ class extends do Fn.pipe [ shadowed, reactive, recurrent ]
 3. Send distinct events to the component's channel from within the callbacks.
 4. Process those events in the reactor loop to trigger behaviors like lazy loading.
 
+> Note: On initialization (`@start`), `recurrent` automatically registers `IntersectionObserver` hooks that emit `{ name: "show" }` and `{ name: "hide" }` directly onto `@channel` so `@reactor` can consume `"show"` and `"hide"` directly (make sure `@reactor` includes `yield event` to forward events). Static `@show`/`@hide` callbacks in `src/recurrent.coffee` target `@handlers`.
+
 ## Building Form-Associated Elements
 
 ### Task
@@ -208,6 +210,8 @@ class extends do Fn.pipe [ shadowed, field, eventful ]
 2. Listen for native browser interaction events, such as `input`.
 3. Within the reactor, assign the new state to the component's `@value` property.
 4. Trigger `@dom.checkValidity()` to ensure the form accurately reflects the element's current validation state.
+
+> Note: `field` exposes `value` (backed by `ElementInternals.setFormValue`), `validity`, `setValidity`, `checkValidity`, and `reportValidity` on the custom `Element` itself (`@dom` from inside the `Handle`). Use `@dom.value` inside the controller when updating the element's form-submitted value.
 
 ## Manipulating the Base Controller Directly
 

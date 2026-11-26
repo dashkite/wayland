@@ -2,7 +2,7 @@ import $ from "@dashkite/zest"
 import once from "./helpers/once"
 import Handle from "./handle"
 
-key = Symbol( import.meta.url )
+key = Symbol import.meta.url
 
 renderable = once key, ( base = Handle ) ->
 
@@ -11,8 +11,7 @@ renderable = once key, ( base = Handle ) ->
     @[ key ]: renderable
 
     render: ( content ) ->
-      $ @root
-        .render content
+      ( $ @root ).render content
 
 export { renderable }
 export default renderable

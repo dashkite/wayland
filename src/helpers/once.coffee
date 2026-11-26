@@ -5,6 +5,7 @@ once = ( key, mixin ) ->
         if base[ key ] == f
           base
         else
+          # [dust bunny] exemption from no-adhoc-logging: invalid mixin key
           console.warn "mixin key set incorrectly: [ #{ key} ]"
           mixin base
       else

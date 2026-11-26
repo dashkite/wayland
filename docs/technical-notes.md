@@ -30,4 +30,14 @@ Wayland separates the custom DOM element from its logic using a Handle pattern. 
 
 ### Reactive Reactor Loops
 
-The `reactive` mixin enables asynchronous generator functions as reactors. Wayland automatically routes incoming events (such as DOM lifecycle events, custom events, or `observable` mutations) into the unified stream that the reactor loops over.
+The `reactive` mixin enables asynchronous generator functions as reactors. Wayland automatically routes incoming events (such as DOM lifecycle events, custom events, or `observable` mutations) into the unified stream that the reactor loops over. Async-generator reactors should `yield event` so downstream reactors and `@start`/`@connect`/`@disconnect` handlers continue to receive events.
+
+### Focus Delegation and Mixin Dependencies
+
+Both `shadowed` and `field` attach open Shadow Roots with `delegatesFocus: true`, enabling custom elements and form-associated controls to delegate focus automatically to the first focusable descendant inside their Shadow DOM.
+
+Across Wayland's 8 mixins, `renderable` is standalone (extending `base` directly), whereas `shadowed`, `styleable`, `observable`, `recurrent`, `eventful`, and `field` all compose `reactive` automatically (idempotently via `once`).
+
+### Browser Build Target
+
+`genie.yaml` configures `coffee.targets: [ browser ]`, compiling `src/**/*.coffee` to `build/browser/src/**/*.js` (referenced by `package.json` `"exports"` and `"main"`) and `test/client/**/*.coffee` to `build/browser/test/client/**/*.js`, while `test/index.coffee` compiles to `build/node/test/index.js` as the Node-side browser harness.

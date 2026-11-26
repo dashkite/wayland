@@ -2,6 +2,7 @@ build
 node_modules
 .DS_Store
 .log
+.dust-bunny
 
 pnpm-lock.yaml
 .tempo/repos

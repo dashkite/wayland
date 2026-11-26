@@ -3,7 +3,7 @@ import Channel from "@dashkite/reactive/channel"
 import once from "./helpers/once"
 import Handle from "./handle"
 
-key = Symbol( import.meta.url )
+key = Symbol import.meta.url
 
 reactive = once key, ( base = Handle ) ->
 
@@ -14,12 +14,14 @@ reactive = once key, ( base = Handle ) ->
     @_handlers = {}
     @_reactors = []
 
-    # reactors can be:
-    # - sync fn 
-    # - async fn
-    # - async generator fn
-    # code below (in combination w pipe) 
-    # handles all 3 cases
+    ###
+    reactors can be:
+    - sync fn
+    - async fn
+    - async generator fn
+    code below (in combination w pipe)
+    handles all 3 cases
+    ###
     run: ->
       @channel = Channel.make()
       handlers = @constructor._handlers
@@ -31,18 +33,18 @@ reactive = once key, ( base = Handle ) ->
         return
       filter = Fn.pipe @constructor._reactors
       reactor = filter.call @, @channel
-      ( reactor.then? run ) ? run reactor  
+      ( reactor.then? run ) ? run reactor
 
     @reactor: ( f ) ->
       @_reactors.push f
-      
+
     @reactors: ( fx ) ->
       @_reactors = [ fx..., @_reactors... ]
 
     @start: ( handler ) ->
       @_handlers.start ?= []
       @_handlers.start.push handler
-      
+
     @connect: ( handler ) ->
       @_handlers.connect ?= []
       @_handlers.connect.push handler
@@ -54,7 +56,7 @@ reactive = once key, ( base = Handle ) ->
     @tag: ( name ) ->
 
       T = @
-      
+
       class Element extends HTMLElement
         constructor: ->
           super()
@@ -63,7 +65,7 @@ reactive = once key, ( base = Handle ) ->
           @handle.channel.send name: "start"
         connectedCallback: -> @handle.channel.send name: "connect"
         disconnectedCallback: -> @handle.channel.send name: "disconnect"
-      
+
       # redefine @tag: doesn't make sense to call it twice
       @tag = name
       @Element = Element

@@ -1,19 +1,18 @@
-import $ from "@dashkite/zest"
 import once from "./helpers/once"
 import Handle from "./handle"
 import metaclass from "./metaclass"
 import reactive from "./reactive"
 
-key = Symbol( import.meta.url )
+key = Symbol import.meta.url
 
 field = once key, ( base = Handle ) ->
-  
+
   class extends reactive base
 
 
     @[ key ]: field
 
-    
+
     # overload tag class method leads to some repeated code
     # but we could refactor that into another mixin...
 
@@ -21,13 +20,13 @@ field = once key, ( base = Handle ) ->
     @tag: ( name ) ->
 
       T = @
-      
+
       class Element extends metaclass HTMLElement
 
         @formAssociated = true
 
         @properties
-          
+
           value:
             get: -> @_value
             set: ( value ) ->
@@ -55,7 +54,7 @@ field = once key, ( base = Handle ) ->
         constructor: ->
           super()
           @handle = new T @
-          @attachShadow 
+          @attachShadow
             mode: "open"
             delegatesFocus: true
           @internals = @attachInternals()
@@ -66,12 +65,12 @@ field = once key, ( base = Handle ) ->
 
         disconnectedCallback: -> @handle.channel.send name: "disconnect"
 
-        setValidity: ( args...) -> @internals.setValidity args...
+        setValidity: ( args... ) -> @internals.setValidity args...
 
         checkValidity: -> @internals.checkValidity()
 
         reportValidity: -> @internals.reportValidity()
-      
+
       @tag = name
       @Element = Element
 

@@ -3,10 +3,10 @@ import once from "./helpers/once"
 import Handle from "./handle"
 import reactive from "./reactive"
 
-key = Symbol( import.meta.url )
+key = Symbol import.meta.url
 
 styleable = once key, ( base = Handle ) ->
-  
+
   class extends reactive base
 
     @[ key ]: styleable

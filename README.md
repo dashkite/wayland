@@ -39,6 +39,7 @@ class MyComponent extends do Fn.pipe [ shadowed, styleable, reactive ]
 
 ## Other Resources
 
+- [Interfaces](./docs/interfaces.md): Public package exports, mixin contracts, and boundary invariants.
 - [Reference](./docs/reference.md): Detailed API documentation for mixins and base classes.
 - [Recipes](./docs/recipes.md): Common patterns for building Wayland components.
 - [Technical Notes](./docs/technical-notes.md): Implementation details and architectural context.

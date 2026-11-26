@@ -9,10 +9,10 @@ snapshot = ( event ) ->
   path = event.composedPath()
   { name, target, path }
 
-key = Symbol( import.meta.url )
+key = Symbol import.meta.url
 
 eventful = once key, ( base = Handle ) ->
-  
+
   class extends reactive base
 
     @[ key ]: eventful
@@ -24,7 +24,7 @@ eventful = once key, ( base = Handle ) ->
 
       do ({ fx } = {}) =>
 
-        proxy = new Proxy ( fx = [] ),
+        proxy = new Proxy ( fx = []),
           get: ( target, name ) ->
 
             switch name
@@ -32,9 +32,9 @@ eventful = once key, ( base = Handle ) ->
               when "send"
                 ( alias ) ->
                   target.push ( listener ) ->
-                    self = @
+                    { channel } = @
                     listener.apply ( event ) ->
-                      self.channel.send
+                      channel.send
                         name: alias ? event.name
                         domevent: event
                         snapshot: snapshot event
@@ -42,7 +42,7 @@ eventful = once key, ( base = Handle ) ->
 
               when "apply"
                 ( handler ) ->
-                  target.push ( listener ) ->                  
+                  target.push ( listener ) ->
                     listener.apply ( handler.bind @ )
                   proxy
 
